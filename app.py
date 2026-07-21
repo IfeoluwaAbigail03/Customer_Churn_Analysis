@@ -22,8 +22,12 @@ def load_model():
         features = json.load(f)
     return model, features
 
+@st.cache_resource
+def load_explainer(_model):
+    return shap.TreeExplainer(_model)
+
 model, model_features = load_model()
-explainer = shap.TreeExplainer(model)
+explainer = load_explainer(model)
 
 # ── Header ────────────────────────────────────────────────────────────────
 st.title("📉 Customer Churn Predictor")
@@ -33,15 +37,15 @@ st.divider()
 # ── Sidebar inputs ────────────────────────────────────────────────────────
 st.sidebar.header("Customer Details")
 
-senior_citizen      = st.sidebar.selectbox("Senior Citizen", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No")
-tenure              = st.sidebar.slider("Tenure (months)", 0, 72, 12)
-monthly_charges     = st.sidebar.slider("Monthly Charges ($)", 18.0, 120.0, 65.0)
-total_charges       = st.sidebar.slider("Total Charges ($)", 0.0, 9000.0, tenure * monthly_charges)
-num_services        = st.sidebar.slider("Number of Services Subscribed", 0, 8, 2)
-is_month_to_month   = st.sidebar.selectbox("Contract Type", [1, 0], format_func=lambda x: "Month-to-month" if x == 1 else "Long-term")
-paperless_billing   = st.sidebar.selectbox("Paperless Billing", [1, 0], format_func=lambda x: "Yes" if x == 1 else "No")
-has_dependents      = st.sidebar.selectbox("Has Dependents", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No")
-avg_monthly_spend   = total_charges / (tenure + 1)
+senior_citizen    = st.sidebar.selectbox("Senior Citizen", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No")
+tenure            = st.sidebar.slider("Tenure (months)", 0, 72, 12)
+monthly_charges   = st.sidebar.slider("Monthly Charges ($)", 18.0, 120.0, 65.0)
+total_charges     = st.sidebar.slider("Total Charges ($)", 0.0, 9000.0, float(tenure * monthly_charges))
+num_services      = st.sidebar.slider("Number of Services Subscribed", 0, 8, 2)
+is_month_to_month = st.sidebar.selectbox("Contract Type", [1, 0], format_func=lambda x: "Month-to-month" if x == 1 else "Long-term")
+paperless_billing = st.sidebar.selectbox("Paperless Billing", [1, 0], format_func=lambda x: "Yes" if x == 1 else "No")
+has_dependents    = st.sidebar.selectbox("Has Dependents", [0, 1], format_func=lambda x: "Yes" if x == 1 else "No")
+avg_monthly_spend = total_charges / (tenure + 1)
 
 # ── Build input dataframe ─────────────────────────────────────────────────
 input_data = pd.DataFrame([[
@@ -66,9 +70,9 @@ st.divider()
 shap_values = explainer.shap_values(input_data)
 
 shap_df = pd.DataFrame({
-    'Feature'  : model_features,
+    'Feature'   : model_features,
     'SHAP Value': shap_values[0],
-    'Value'    : input_data.iloc[0].values
+    'Value'     : input_data.iloc[0].values
 }).sort_values('SHAP Value', ascending=False)
 
 col_left, col_right = st.columns(2)
@@ -95,7 +99,7 @@ with col_right:
     ax.barh(shap_df['Feature'], shap_df['SHAP Value'], color=colors)
     ax.axvline(0, color='black', linewidth=0.8)
     ax.set_xlabel('SHAP Value (impact on churn risk)')
-    ax.set_title('What is driving this customer\'s churn risk?')
+    ax.set_title("What is driving this customer's churn risk?")
     plt.tight_layout()
     st.pyplot(fig)
 
