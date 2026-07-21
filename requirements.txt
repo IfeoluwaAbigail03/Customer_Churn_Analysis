@@ -1,0 +1,6 @@
+streamlit
+xgboost==2.0.3
+shap==0.44.1
+matplotlib
+numpy==1.26.4
+pandas
